@@ -176,7 +176,7 @@ if(SUPPORTED&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&locat
 else if(!SUPPORTED)idle.innerHTML='<div>Navigateur incompatible caméra.</div>';
 
 function tick(){
-  if(!scanning)return;
+  if(!scanning){requestAnimationFrame(tick);return;} // toujours replanifier, même caméra inactive
   if(vid.readyState!==4){requestAnimationFrame(tick);return;}
   const now=performance.now();
   if(detector){
