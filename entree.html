@@ -52,7 +52,7 @@ header .sub{font-size:11px;color:#9a917f;white-space:nowrap;overflow:hidden;text
 <body>
 <header>
   <img src="assets/logo.png" alt="MUBASE">
-  <div class="ttl"><h1>CONTRÔLE D'ENTRÉE</h1><div class="sub" id="evName">Scannez le QR du billet</div></div>
+  <div class="ttl"><h1>CONTRÔLE D'ENTRÉE</h1><div class="sub" id="evName">Scannez le QR du billet · v4</div></div>
   <input id="agent" maxlength="3" placeholder="AGT" title="Initiales de l'agent (enregistrées avec chaque scan)">
   <a href="index.html" title="Admin" style="color:#9a917f;font-size:18px;text-decoration:none;padding:4px">⚙</a>
 </header>
@@ -202,7 +202,9 @@ function tick(){
   }else requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+// Pas de service worker ici : le scan a besoin du réseau (Supabase) de toute façon,
+// et un vieux cache pouvait servir une version périmée du JS.
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));
 </script>
 </body>
 </html>
