@@ -72,7 +72,6 @@ input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8p
 <div id="appView" style="display:none">
   <div class="card">
     <div class="big"><span id="nIn">0</span> <small>entrés</small></div>
-    <div class="lbl" id="nRest">— restants</div>
   </div>
   <div class="card" style="text-align:left">
     <div class="lbl" style="text-align:left;margin:0 0 6px">Dernières entrées</div>
@@ -124,13 +123,13 @@ async function refresh(){
     sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','sold'),
     sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','cancelled')
   ]);
+  const u=used||0;
   $('nIn').textContent=u;
-  $('nRest').textContent=rest+' restants';
 
   const {data:list}=await sb.from('tickets').select('code,category,used_at')
     .eq('event_id',id).eq('status','used').order('used_at',{ascending:false}).limit(40);
   $('feed').innerHTML=(list&&list.length?list.map(t=>
-    '<div class="row"><span class="t">'+new Date(t.used_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</span>'+
+    '<div class="row"><span class="t">'+new Date(t.used_at).toLocaleTimeString('fr-FR')+'</span>'+
     '<span class="c">'+esc(t.code)+'</span>'+
     '<span class="k '+(t.category==='vip'?'vip':'std')+'">'+(t.category==='vip'?'VIP':'STD')+'</span></div>'
   ).join(''):'<div class="empty">En attente de la première entrée…</div>');
