@@ -43,6 +43,9 @@ header .sub{font-size:11px;color:#9a917f;white-space:nowrap;overflow:hidden;text
 #verdict .sub{font-size:17px;font-weight:700;color:#e8e2d8;line-height:1.5}
 #verdict .sub small{display:block;font-size:13px;font-weight:400;color:#b8b0a2;margin-top:4px}
 #verdict .code{font-family:monospace;font-size:15px;color:var(--yellow);font-weight:700}
+#verdict .next{margin-top:14px;padding:12px 26px;border-radius:12px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.35);font-weight:800;font-size:14px;letter-spacing:.5px}
+#verdict{cursor:pointer}
 #err{position:absolute;top:14px;left:14px;right:64px;background:#3b0d10;color:#ffb4b6;padding:10px 14px;border-radius:10px;font-size:13px;display:none;z-index:5}
 </style>
 </head>
@@ -106,13 +109,17 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 function showErr(t){err.textContent=t;err.style.display='block';setTimeout(()=>err.style.display='none',6000);}
 
-function verdict_(ok,html,ms){
+function verdict_(ok,html){
   beep(ok);
   verdict.className='show '+(ok?'ok':'bad');
-  verdict.innerHTML=html;
-  busy=false;
-  setTimeout(()=>{verdict.style.display='none';lastDetect=0;},ms||(ok?3800:4200));
+  verdict.innerHTML=html+'<div class="next">PRÊT POUR LE PROCHAIN ›</div>';
+  // busy reste true : aucun scan possible jusqu'au tap de l'agent
 }
+function resetScan(){
+  verdict.style.display='none';
+  busy=false;lockUntil=0;lastDetect=0;
+}
+verdict.addEventListener('click',resetScan);
 
 async function scanToken(token){
   if(!token||busy||Date.now()<lockUntil)return;
