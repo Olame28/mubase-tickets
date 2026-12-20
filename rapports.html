@@ -8,101 +8,78 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>MUBASE — Rapports billets</title>
+<title>MUBASE — Suivi des entrées</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--red:#a8252b;--yellow:#e9bc3f;--ink:#0f0e0d;--bg:#14120f;--card:#1d1a16;--line:#332d26;--txt:#f6f3ef;--mut:#9a917f;--ok:#5fd08a;--bad:#ff8a8e}
+:root{--red:#a8252b;--yellow:#e9bc3f;--bg:#14120f;--card:#1d1a16;--line:#332d26;--txt:#f6f3ef;--mut:#9a917f;--ok:#5fd08a}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--txt);font-family:'Montserrat',sans-serif;min-height:100vh}
-h1,h2{font-family:'Anton',sans-serif;letter-spacing:.5px}
-.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 60px}
-header{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
-header img{width:42px;height:42px;border-radius:50%;background:#fff;padding:4px}
-header h1{font-size:22px}
-header .sub{color:var(--mut);font-size:12px}
+h1{font-family:'Anton',sans-serif;letter-spacing:.5px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 14px 50px}
+header{display:flex;align-items:center;gap:12px;padding:10px 0 18px}
+header img{width:38px;height:38px;border-radius:50%;background:#fff;padding:3px}
+header h1{font-size:19px}
+header .sub{color:var(--mut);font-size:11px}
 .sp{flex:1}
-.btn{padding:10px 18px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;font-family:'Montserrat',sans-serif}
-.btn-p{background:var(--red);color:#fff}.btn-g{background:#2c2823;color:var(--txt);border:1px solid var(--line)}.btn-y{background:var(--yellow);color:var(--ink)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
-.card h2{font-size:17px;margin-bottom:14px}
-.grid{display:grid;gap:14px}
-.g4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.stat{background:#171410;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
-.stat b{display:block;font-family:'Anton',sans-serif;font-size:30px;color:var(--yellow)}
-.stat.ok b{color:var(--ok)} .stat.bad b{color:var(--bad)}
-.stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
-.bar-row{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px}
-.bar-row .lbl{width:44px;color:var(--mut);text-align:right}
-.bar-row .bar{height:16px;border-radius:4px;background:linear-gradient(90deg,var(--red),var(--yellow));min-width:2px}
-.bar-row .val{font-weight:700;min-width:34px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid #26211b}
-.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700}
-.p-green{background:#14301f;color:#5fd08a}.p-red{background:#3b0d10;color:#ff8a8e}.p-gray{background:#2c2823;color:var(--mut)}
-.msg{padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:14px;display:none}
-.msg.ok{display:block;background:#14301f;color:#5fd08a}
-.msg.err{display:block;background:#3b0d10;color:#ff8a8e}
-.login{max-width:380px;margin:12vh auto}
-.login .card{padding:32px}
-label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
-input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#171410;color:var(--txt);font-size:14px}
-select{padding:10px;border:1px solid var(--line);border-radius:8px;background:#171410;color:var(--txt);font-size:14px}
-.small{font-size:12px;color:var(--mut)}
-.mono{font-family:monospace}
+select{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#171410;color:var(--txt);font-size:13px;max-width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;text-align:center}
+.big{font-family:'Anton',sans-serif;font-size:56px;color:var(--ok);line-height:1}
+.big small{font-size:16px;color:var(--mut);font-family:'Montserrat',sans-serif;font-weight:700}
+.prog{height:8px;border-radius:6px;background:#2c2823;margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--yellow));border-radius:6px;transition:width .5s}
+.lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-top:10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #26211b;font-size:14px}
+.row:last-child{border-bottom:none}
+.row .t{color:var(--mut);font-size:12px;min-width:52px}
+.row .c{font-family:monospace;font-weight:700}
+.row .k{font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px}
+.k.vip{background:#3a2f10;color:var(--yellow)}.k.std{background:#2c2823;color:var(--mut)}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:blink 1.5s infinite}
 @keyframes blink{50%{opacity:.3}}
+.msg{padding:12px;border-radius:8px;margin-bottom:14px;font-size:14px;display:none}
+.msg.ok{display:block;background:#14301f;color:var(--ok)}
+.msg.err{display:block;background:#3b0d10;color:#ff8a8e}
+.login{max-width:340px;margin:14vh auto}
+.login .card{padding:28px}
+label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#171410;color:var(--txt);font-size:14px;margin-bottom:10px}
+.btn{width:100%;padding:11px;border:none;border-radius:8px;background:var(--red);color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:'Montserrat',sans-serif}
+.empty{color:var(--mut);font-size:13px;padding:18px 0}
+.small{font-size:11px;color:var(--mut)}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <img src="assets/logo.png" alt="MUBASE">
-  <div><h1>MUBASE · Rapports</h1><div class="sub">Suivi des entrées en temps réel</div></div>
+  <div><h1>Suivi des entrées</h1><div class="sub"><span class="live"></span>Temps réel</div></div>
   <div class="sp"></div>
-  <span id="who" class="small"></span>
-  <button class="btn btn-g" id="btnLogout" style="display:none">Déconnexion</button>
+  <select id="evSel"></select>
 </header>
 <div id="msg" class="msg"></div>
 
 <div id="loginView" class="login" style="display:none">
-  <div class="card">
-    <h2>Connexion admin</h2>
-    <div style="margin-top:14px">
-      <label>Email</label><input id="email" type="email" autocomplete="username">
-      <div style="height:10px"></div>
-      <label>Mot de passe</label><input id="pass" type="password" autocomplete="current-password">
-      <div style="height:16px"></div>
-      <button class="btn btn-p" id="btnLogin" style="width:100%">Se connecter</button>
-    </div>
+  <div class="card" style="text-align:left">
+    <h1 style="font-size:17px;margin-bottom:14px">Connexion</h1>
+    <label>Email</label><input id="email" type="email" autocomplete="username">
+    <label>Mot de passe</label><input id="pass" type="password" autocomplete="current-password">
+    <button class="btn" id="btnLogin">Se connecter</button>
   </div>
 </div>
 
 <div id="appView" style="display:none">
-  <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-    <div><label>Événement</label><select id="evSel" style="min-width:260px"></select></div>
-    <button class="btn btn-p" id="btnRefresh">Actualiser</button>
-    <button class="btn btn-y" id="btnCsv">Exporter CSV</button>
-    <div class="sp"></div>
-    <span class="small"><span class="live"></span>Actualisation auto toutes les 30 s</span>
+  <div class="card">
+    <div class="big"><span id="nIn">0</span> <small>entrés</small></div>
+    <div class="lbl" id="nRest">— restants</div>
+    <div class="prog"><i id="bar" style="width:0%"></i></div>
   </div>
-
-  <div class="grid g4" id="stats"></div>
-
-  <div class="grid g2" style="margin-top:20px">
-    <div class="card"><h2>Entrées par heure</h2><div id="hourly"></div></div>
-    <div class="card"><h2>Répartition</h2><div id="split"></div></div>
+  <div class="card" style="text-align:left">
+    <div class="lbl" style="text-align:left;margin:0 0 6px">Dernières entrées</div>
+    <div id="feed"><div class="empty">En attente de la première entrée…</div></div>
   </div>
-
-  <div class="card"><h2>Dernières entrées</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>Heure</th><th>Code</th><th>Cat.</th><th>Prix</th></tr></thead><tbody id="lastIn"></tbody></table></div>
-  </div>
-  <div class="card"><h2>Refus / tentatives</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>Heure</th><th>Code</th><th>Motif</th><th>Appareil</th></tr></thead><tbody id="lastRef"></tbody></table></div>
-  </div>
+  <div class="small" style="text-align:center">Actualisation auto toutes les 15 s · <span id="ts"></span></div>
 </div>
 </div>
 
@@ -114,111 +91,54 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 const sb=supabase.createClient(SUPA.url,SUPA.anonKey);
 const $=id=>document.getElementById(id);
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;};
-let curEvent=null,timer=null;
+let curEvent=null;
 
 function msg(t,ok){const m=$('msg');m.className='msg '+(ok?'ok':'err');m.textContent=t;if(!ok)setTimeout(()=>m.className='msg',6000);}
-
 $('btnLogin').onclick=async()=>{
   const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
   if(error)msg(error.message,'err');else boot();
 };
 $('pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnLogin').click()});
-$('btnLogout').onclick=async()=>{await sb.auth.signOut();location.reload();};
 
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){$('loginView').style.display='';return;}
-  $('appView').style.display='';$('btnLogout').style.display='';$('who').textContent=session.user.email;
-  await loadEvents();
-  timer=setInterval(refresh,30000);
+  $('appView').style.display='';
+  const {data:events}=await sb.from('events').select('*').order('event_date',{ascending:false});
+  const sel=$('evSel');sel.innerHTML='';
+  (events||[]).forEach(ev=>{const o=document.createElement('option');o.value=ev.id;
+    o.textContent=ev.name;sel.appendChild(o);});
+  curEvent=events&&events.length?events[0].id:null;
+  sel.onchange=()=>{curEvent=+sel.value;refresh();};
+  if(curEvent)refresh();
+  setInterval(refresh,15000);
 }
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT')location.reload();});
 boot();
 
-async function loadEvents(){
-  const {data:events}=await sb.from('events').select('*').order('event_date',{ascending:false});
-  const sel=$('evSel');sel.innerHTML='';
-  (events||[]).forEach(ev=>{const o=document.createElement('option');o.value=ev.id;
-    o.textContent=ev.name+' — '+new Date(ev.event_date+'T00:00:00').toLocaleDateString('fr-FR');sel.appendChild(o);});
-  curEvent=events&&events.length?events[0].id:null;
-  sel.onchange=()=>{curEvent=+sel.value;refresh();};
-  if(curEvent)refresh();
-}
-$('btnRefresh').onclick=refresh;
-
 async function refresh(){
   if(!curEvent)return;
   const id=curEvent;
-  // Comptages par statut + catégorie
-  const stats={};
-  await Promise.all(['available','sold','used','cancelled'].map(async s=>{
-    const {count}=await sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status',s);
-    stats[s]=count||0;
-  }));
-  const {data:usedVip}=await sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','used').eq('category','vip');
-  const {data:usedStd}=await sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','used').eq('category','standard');
-  stats.usedVip=usedVip.count||0;stats.usedStd=usedStd.count||0;
+  const [{count:used},{count:avail},{count:sold},{count:cancelled}]=await Promise.all([
+    sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','used'),
+    sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','available'),
+    sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','sold'),
+    sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status','cancelled')
+  ]);
+  const u=used||0,rest=(avail||0)+(sold||0),total=u+rest+(cancelled||0);
+  $('nIn').textContent=u;
+  $('nRest').textContent=rest+' restants';
+  $('bar').style.width=(total?Math.round(u/total*100):0)+'%';
 
-  const total=stats.available+stats.sold+stats.used+stats.cancelled;
-  $('stats').innerHTML=[
-    ['Entrés',stats.used,'ok'],['Restants',stats.available+stats.sold,''],
-    ['VIP entrés',stats.usedVip,''],['Standard entrés',stats.usedStd,''],
-    ['Total billets',total,''],['Annulés',stats.cancelled,'bad']
-  ].map(([l,n,c])=>'<div class="stat '+c+'"><b>'+n+'</b><span>'+l+'</span></div>').join('');
-
-  // Dernières entrées (50)
-  const {data:inList}=await sb.from('tickets').select('code,category,price,currency,used_at')
-    .eq('event_id',id).eq('status','used').order('used_at',{ascending:false}).limit(50);
-  $('lastIn').innerHTML=(inList||[]).map(t=>'<tr><td class="small">'+new Date(t.used_at).toLocaleTimeString('fr-FR')+'</td>'+
-    '<td class="mono">'+esc(t.code)+'</td><td>'+(t.category==='vip'?'VIP':'Std')+'</td>'+
-    '<td>'+Number(t.price).toLocaleString('fr-FR')+' '+t.currency+'</td></tr>').join('')
-    ||'<tr><td colspan="4" class="small" style="text-align:center;padding:16px">Aucune entrée pour l\'instant</td></tr>';
-
-  // Flux par heure
-  const hours={};
-  (inList||[]).forEach(t=>{const h=new Date(t.used_at).getHours();hours[h]=(hours[h]||0)+1;});
-  // Compléter avec logs si >50 entrées : on prend les logs accepted de l'event
-  const {data:logs}=await sb.from('ticket_logs').select('created_at,result,code,detail,device')
-    .eq('event_id',id).order('created_at',{ascending:false}).limit(1000);
-  logs.forEach(l=>{if(l.result==='accepted'){const h=new Date(l.created_at).getHours();hours[h]=(hours[h]||0);}});
-  // Recalcul propre depuis logs (fiable même >50)
-  const h2={};let ref=[];
-  (logs||[]).forEach(l=>{
-    const h=new Date(l.created_at).getHours();
-    if(l.result==='accepted')h2[h]=(h2[h]||0)+1;
-    else if(l.result!=='unknown')ref.push(l);
-  });
-  const maxH=Math.max(1,...Object.values(h2));
-  $('hourly').innerHTML=Object.keys(h2).sort().map(h=>{
-    const n=h2[h];
-    return '<div class="bar-row"><span class="lbl">'+h+'h</span>'+
-      '<div class="bar" style="width:'+(n/maxH*100)+'%"></div><span class="val">'+n+'</span></div>';
-  }).join('')||'<div class="small">Pas encore d\'entrées</div>';
-
-  // Répartition
-  const pct=total?Math.round(stats.used/total*100):0;
-  $('split').innerHTML=
-    '<div class="bar-row"><span class="lbl">VIP</span><div class="bar" style="width:'+(stats.usedVip/Math.max(1,stats.usedVip+stats.usedStd)*100)+'%;background:linear-gradient(90deg,#a8252b,#e9bc3f)"></div><span class="val">'+stats.usedVip+'</span></div>'+
-    '<div class="bar-row"><span class="lbl">Std</span><div class="bar" style="width:'+(stats.usedStd/Math.max(1,stats.usedVip+stats.usedStd)*100)+'%;background:#5fd08a"></div><span class="val">'+stats.usedStd+'</span></div>'+
-    '<div class="bar-row"><span class="lbl">%</span><div class="bar" style="width:'+pct+'%"></div><span class="val">'+pct+'%</span></div>'+
-    '<div class="small" style="margin-top:10px">Jauge globale : '+stats.used+' / '+total+' billets utilisés</div>';
-
-  // Refus
-  $('lastRef').innerHTML=ref.slice(0,30).map(l=>'<tr><td class="small">'+new Date(l.created_at).toLocaleTimeString('fr-FR')+'</td>'+
-    '<td class="mono">'+esc(l.code||'—')+'</td><td>'+esc(l.detail||l.result)+'</td><td class="small">'+esc(l.device||'')+'</td></tr>').join('')
-    ||'<tr><td colspan="4" class="small" style="text-align:center;padding:16px">Aucun refus</td></tr>';
+  const {data:list}=await sb.from('tickets').select('code,category,used_at')
+    .eq('event_id',id).eq('status','used').order('used_at',{ascending:false}).limit(40);
+  $('feed').innerHTML=(list&&list.length?list.map(t=>
+    '<div class="row"><span class="t">'+new Date(t.used_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</span>'+
+    '<span class="c">'+esc(t.code)+'</span>'+
+    '<span class="k '+(t.category==='vip'?'vip':'std')+'">'+(t.category==='vip'?'VIP':'STD')+'</span></div>'
+  ).join(''):'<div class="empty">En attente de la première entrée…</div>');
+  $('ts').textContent='MAJ '+new Date().toLocaleTimeString('fr-FR');
 }
-
-$('btnCsv').onclick=async()=>{
-  const {data}=await sb.from('tickets').select('code,category,price,currency,used_at,status')
-    .eq('event_id',curEvent).order('code');
-  if(!data)return;
-  const rows=[['code','categorie','prix','devise','statut','heure_entree']];
-  data.forEach(t=>rows.push([t.code,t.category,t.price,t.currency,t.status,t.used_at?new Date(t.used_at).toLocaleString('fr-FR'):'']));
-  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
-  a.download='billets-evenement-'+curEvent+'.csv';a.click();
-};
 </script>
 </body>
 </html>
