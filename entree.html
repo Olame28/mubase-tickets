@@ -74,7 +74,7 @@ header .sub{font-size:11px;color:#9a917f;white-space:nowrap;overflow:hidden;text
 const sb=supabase.createClient(SUPA.url,SUPA.anonKey);
 const $=id=>document.getElementById(id);
 const vid=$('vid'),idle=$('idle'),verdict=$('verdict'),err=$('err'),agentInp=$('agent');
-let stream=null,scanning=false,busy=false,lastDetect=0,lastFrame=0,canvas,ctx,torchOn=false,wakeLock=null,lockUntil=0;
+let stream=null,scanning=false,inflight=false,locked=false,resumeAt=0,lastFrame=0,canvas,ctx,torchOn=false,wakeLock=null;
 const SUPPORTED='BarcodeDetector' in window||typeof jsQR==='function';
 let detector=null;
 if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']});}catch(e){}}
@@ -111,24 +111,26 @@ function showErr(t){err.textContent=t;err.style.display='block';setTimeout(()=>e
 
 function verdict_(ok,html){
   beep(ok);
+  inflight=false;locked=true;
   verdict.className='show '+(ok?'ok':'bad');
   verdict.innerHTML=html+'<div class="next">PRÊT POUR LE PROCHAIN ›</div>';
-  // busy reste true : aucun scan possible jusqu'au tap de l'agent
 }
 function resetScan(){
   verdict.style.display='none';
-  busy=false;lockUntil=0;lastDetect=0;
+  locked=false;inflight=false;resumeAt=Date.now()+800;
 }
 verdict.addEventListener('click',resetScan);
 
 async function scanToken(token){
-  if(!token||busy||Date.now()<lockUntil)return;
-  busy=true;
-  lockUntil=Date.now()+5500; // verdict affiché ~4s + marge : pas de re-scan pendant ce temps
+  if(!token||inflight||locked)return;
+  inflight=true;
+  // Watchdog : si la requête réseau bloque >8s, on débloque quand même
+  const wd=setTimeout(()=>{ if(inflight&&!locked){ inflight=false; showErr('Serveur lent — réessayez.'); } },8000);
   const ag=agentInp.value.trim();
   const device='entree'+(ag?'-'+ag.toLowerCase():'-tel');
   try{
     const {data,error}=await sb.rpc('scan_ticket',{p_token:token.trim(),p_device:device});
+    clearTimeout(wd);
     if(error){verdict_(false,'<div class="big">ERREUR</div><div class="sub">'+error.message+'</div>');return;}
     if(data&&data.ok){
       verdict_(true,
@@ -140,7 +142,7 @@ async function scanToken(token){
         '<div class="big">✗ REFUSE</div>'+
         '<div class="sub">'+(data&&data.message?data.message:'Refusé.')+'</div>');
     }
-  }catch(e){verdict_(false,'<div class="big">RÉSEAU</div><div class="sub">Pas de connexion — réessayez.</div>');}
+  }catch(e){clearTimeout(wd);verdict_(false,'<div class="big">RÉSEAU</div><div class="sub">Pas de connexion — réessayez.</div>');}
 }
 
 $('btnStart').onclick=async()=>{
@@ -179,7 +181,7 @@ function tick(){
   if(detector){
     if(now-lastFrame<110){requestAnimationFrame(tick);return;}lastFrame=now;
     detector.detect(vid).then(codes=>{
-      if(codes.length&&!busy&&Date.now()>lockUntil){lastDetect=Date.now();scanToken(codes[0].rawValue);}
+      if(codes.length&&!inflight&&!locked&&Date.now()>resumeAt){scanToken(codes[0].rawValue);}
       requestAnimationFrame(tick);
     }).catch(()=>requestAnimationFrame(tick));
   }else if(typeof jsQR==='function'){
@@ -192,7 +194,7 @@ function tick(){
         if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
         ctx.drawImage(vid,0,0,cw,ch);
         const code=jsQR(ctx.getImageData(0,0,cw,ch).data,cw,ch);
-        if(code&&!busy&&Date.now()>lockUntil){lastDetect=Date.now();scanToken(code.data);}
+        if(code&&!inflight&&!locked&&Date.now()>resumeAt){scanToken(code.data);}
       }
     }catch(e){}
     requestAnimationFrame(tick);
