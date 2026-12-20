@@ -112,6 +112,7 @@ function showErr(t){err.textContent=t;err.style.display='block';setTimeout(()=>e
 function verdict_(ok,html){
   beep(ok);
   inflight=false;locked=true;
+  verdict.style.display='';              // annule le display:none inline du reset
   verdict.className='show '+(ok?'ok':'bad');
   verdict.innerHTML=html+'<div class="next">PRÊT POUR LE PROCHAIN ›</div>';
 }
@@ -152,7 +153,7 @@ $('btnStart').onclick=async()=>{
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
     vid.srcObject=stream;await vid.play();
-    idle.style.display='none';scanning=true;keepAwake();tick();
+    idle.style.display='none';scanning=true;keepAwake();
     // Bouton torche si supporté
     const track=stream.getVideoTracks()[0];
     const caps=track.getCapabilities?track.getCapabilities():{};

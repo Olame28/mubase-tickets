@@ -1,4 +1,4 @@
-const CACHE = 'mubase-tickets-v2';
+const CACHE = 'mubase-tickets-v3';
 const ASSETS = [
   './', './index.html', './print.html', './scan.html', './entree.html', './rapports.html',
   './config.js', './manifest.webmanifest',
