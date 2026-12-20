@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impression billets — MUBASE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --red:#a8252b; --red-deep:#3b0d10; --yellow:#e9bc3f; --ink:#0f0e0d;
+  --text:#f6f3ef; --muted:#b8b1a9;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#2a2a2a;font-family:'Montserrat',sans-serif;padding:24px}
+.toolbar{max-width:210mm;margin:0 auto 16px;display:flex;gap:10px;align-items:center;color:#fff;flex-wrap:wrap}
+.toolbar button{padding:10px 22px;border:none;border-radius:8px;background:var(--yellow);color:var(--ink);font-weight:800;cursor:pointer;font-family:'Montserrat',sans-serif}
+.toolbar a{padding:10px 18px;border-radius:8px;background:#444;color:#fff;text-decoration:none;font-weight:600}
+.toolbar span{font-size:13px;opacity:.8}
+.sheet{width:210mm;height:297mm;margin:0 auto 16px;background:#fff;
+  display:flex;flex-direction:column;gap:1.5mm;box-shadow:0 2px 12px rgba(0,0,0,.35);
+  page-break-after:always;break-after:page}
+.sheet:last-child{page-break-after:auto;break-after:auto;margin-bottom:0}
+.band{position:relative;height:28.3mm;flex:0 0 auto;overflow:hidden;color:var(--text);
+  display:flex;align-items:stretch;page-break-inside:avoid;break-inside:avoid}
+/* Fond : image pré-recadrée à la taille exacte (rendu identique écran/print/PDF) */
+.band .bgimg{position:absolute;top:0;left:45.8mm;width:127.2mm;height:28.3mm}
+.band .veil{position:absolute;inset:0}
+.band .topline{position:absolute;top:0;left:0;right:0;height:1.3mm;z-index:3}
+.band.vip .topline{background:linear-gradient(90deg,var(--yellow),#fff3c4 50%,var(--yellow))}
+.band.standard .topline{background:linear-gradient(90deg,#fff,#ffb3b6 50%,#fff)}
+.band>*:not(.bgimg):not(.veil):not(.topline){position:relative;z-index:2}
+.band .fighters{flex:0 0 auto;display:flex;align-items:center;gap:.6mm;padding:0 .8mm}
+.band .fighter{position:relative;width:10.5mm;height:22mm;flex:0 0 auto}
+.band .fighter img{width:100%;height:100%;display:block;border:.35mm solid rgba(255,255,255,.65)}
+.band.vip .fighter img{border-color:rgba(233,188,63,.9)}
+.band.standard .fighter img{border-color:rgba(255,255,255,.9)}
+.band .fighter.vs{width:2mm;height:22mm;display:flex;align-items:center;justify-content:center;
+  font-family:'Anton',sans-serif;font-size:5pt;letter-spacing:.3px;color:var(--yellow);
+  background:rgba(0,0,0,.72);writing-mode:vertical-rl}
+.band.standard .fighter.vs{color:#fff}
+.band .fighters .bout-gap{width:1.8mm;height:22mm;flex:0 0 auto;
+  background:rgba(0,0,0,.72);border-radius:.4mm}
+.band.vip{box-shadow:inset 0 0 0 .5mm var(--yellow)}
+.band.standard{box-shadow:inset 0 0 0 .5mm rgba(255,255,255,.6)}
+.band.vip .strap i{background:rgba(233,188,63,.75)}
+.band.vip .veil{background:linear-gradient(90deg, rgba(12,10,9,.72) 0%, rgba(29,23,18,.38) 45%, rgba(12,10,9,.68) 100%)}
+.band.vip .cat{background:var(--yellow);color:var(--ink)}
+.band.vip .code,.band.vip .price{color:var(--yellow)}
+.band.vip .goldline{background:linear-gradient(90deg,var(--yellow),transparent)}
+.band.vip .tag{color:var(--yellow)}
+.band.standard .veil{background:linear-gradient(90deg, rgba(59,13,16,.72) 0%, rgba(143,29,34,.38) 45%, rgba(59,13,16,.68) 100%)}
+.band.standard .cat{background:#fff;color:var(--red-deep)}
+.band.standard .code,.band.standard .price{color:#fff}
+.band.standard .goldline{background:rgba(255,255,255,.5)}
+.band.standard .tag{color:#fff}
+.band .strap{flex:0 0 14mm;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+  border-right:1px dashed rgba(255,255,255,.28);background:rgba(0,0,0,.35);padding:1mm 0}
+.band.vip .strap{background:linear-gradient(180deg,rgba(233,188,63,.28),rgba(0,0,0,.4))}
+.band.standard .strap{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.35))}
+.band .strap .holes{display:flex;flex-direction:column;gap:2.2mm}
+.band .strap i{width:2.4mm;height:2.4mm;border-radius:50%;background:rgba(255,255,255,.4);display:block}
+.band .strap img{width:6.5mm;height:6.5mm;border-radius:50%;background:#fff;padding:.5mm}
+.band .info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 2.5mm;gap:.4mm}
+.band .brandline{display:flex;align-items:baseline;gap:2mm;white-space:nowrap}
+.band .brandline b{font-family:'Anton',sans-serif;font-size:8.5pt;letter-spacing:1.2px}
+.band .brandline small{font-size:5pt;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.band .goldline{height:.35mm;width:16mm;margin:0 0 .4mm}
+.band .ev{font-family:'Anton',sans-serif;font-size:8pt;line-height:1.05;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .meta{font-size:5.8pt;color:var(--muted);letter-spacing:.7px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .tag{font-size:5.2pt;letter-spacing:1.5px;color:var(--yellow);text-transform:uppercase;margin-top:.3mm;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band.standard .tag{color:#fff}
+.band .qr{flex:0 0 auto;display:flex;align-items:center;padding:0 2.5mm}
+.band .qr img{width:20mm;height:20mm;background:#fff;padding:1.6mm}
+.band .tail{flex:0 0 36mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7mm;
+  border-left:1px dashed rgba(255,255,255,.3);background:rgba(0,0,0,.3);padding:0 2mm}
+.band.vip .tail{background:linear-gradient(180deg,rgba(233,188,63,.22),rgba(0,0,0,.38))}
+.band.standard .tail{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(0,0,0,.38))}
+.band .cat{font-family:'Anton',sans-serif;font-size:7pt;letter-spacing:1.5px;padding:.7mm 3mm;white-space:nowrap}
+.band .code{font-family:'Courier New',monospace;font-weight:800;font-size:7.5pt;letter-spacing:.6px}
+.band .barcode{width:14mm;height:2.6mm;background:repeating-linear-gradient(90deg,#fff 0 .5mm,transparent .5mm .9mm,#fff .9mm 1.1mm,transparent 1.1mm 1.8mm);opacity:.85}
+.band.vip .barcode{background:repeating-linear-gradient(90deg,var(--yellow) 0 .5mm,transparent .5mm .9mm,var(--yellow) .9mm 1.1mm,transparent 1.1mm 1.8mm);opacity:.9}
+.band .price{font-family:'Anton',sans-serif;font-size:8pt;white-space:nowrap}
+.band .uniq{font-size:4.8pt;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+@media print{
+  body{background:#fff;padding:0;margin:0}
+  .toolbar{display:none}
+  .sheet{box-shadow:none;margin:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:A4;margin:0}
+</style>
+</head>
+<body>
+<div class="toolbar">
+<strong id="ttl">Chargement…</strong>
+<span style="flex:1"></span>
+<label style="font-size:12px;color:#ccc;display:flex;align-items:center;gap:6px">
+  <input type="checkbox" id="soldOnly"> Vendus uniquement
+</label>
+<span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#ccc">À partir du n°
+  <input id="afterCode" type="number" min="0" placeholder="ex. 601" style="width:80px;padding:6px;border-radius:6px;border:1px solid #555;background:#fff;color:#111">
+</span>
+<button class="btn btn-g btn-sm" id="btnAfter" style="background:#444;color:#fff;padding:8px 14px">Filtrer</button>
+<button id="btnPdf" style="background:#a8252b;color:#fff">Télécharger le PDF</button>
+<button onclick="window.print()">Imprimer</button>
+<a href="index.html">Retour</a>
+</div>
+<div id="sheets"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const sb = supabase.createClient(SUPA.url, SUPA.anonKey);
+const A = 'assets/';
+const BG = A+'fighters-bg-band.jpg';
+const VS = {
+  d1g:{img:A+'combatant1-gauche.jpg', side:'fl'},
+  d1d:{img:A+'combatant1-droit.jpg',  side:'fr'},
+  d2g:{img:A+'combatant2-gauche.jpg', side:'fl'},
+  d2d:{img:A+'combatant2-droit.jpg',  side:'fr'},
+  d3g:{img:A+'combatant3-gauche.jpg', side:'fl'},
+  d3d:{img:A+'combatant3-droit.jpg',  side:'fr'}
+};
+/* Fond pré-recadré : réglage validé X=100% Y=16% déjà appliqué dans le fichier image */
+const CAT_LABEL = {vip:'VIP', standard:'Standard'};
+
+const params = new URLSearchParams(location.search);
+const eventId = params.get('event');
+const filter = params.get('filter') || '';
+const afterParam = parseInt(params.get('after') || '0', 10) || 0;
+
+function fmtPrice(t){ return Number(t.price).toLocaleString('fr-FR')+' '+t.currency; }
+function dstr(d){ return d?new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):''; }
+function tstr(d){ return d?new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''; }
+
+async function load(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session){ location.href='index.html'; return; }
+  // Pagination : l'API renvoie max 1000 lignes par requête
+  let data=[], from=0, error=null;
+  while(true){
+    let q = sb.from('tickets').select('*,events(*)').eq('event_id',eventId).order('id').range(from,from+999);
+    if(document.getElementById('soldOnly').checked || filter==='sold') q=q.eq('status','sold');
+    const r = await q;
+    if(r.error){ error=r.error; break; }
+    data=data.concat(r.data);
+    if(r.data.length<1000) break;
+    from+=1000;
+  }
+  if(error){ document.getElementById('sheets').innerHTML='<p style="color:#f88;padding:40px">Erreur : '+error.message+'</p>'; return; }
+  // Filtre « à partir du n° » : ne garde que les codes > after (après les billets déjà imprimés)
+  const after = parseInt(document.getElementById('afterCode').value || afterParam || '0', 10) || 0;
+  const filtered = after ? data.filter(t => { const s = parseInt((t.code||'').split('-').pop(), 10); return s > after; }) : data;
+  // VIP d'abord
+  filtered.sort((a,b)=> (a.category===b.category?0:a.category==='vip'?-1:1));
+  const ev = filtered[0] ? filtered[0].events : (data[0] ? data[0].events : null);
+  if (afterParam && !document.getElementById('afterCode').value) document.getElementById('afterCode').value = afterParam;
+  render(filtered, ev);
+}
+function render(tickets, ev){
+  const el = document.getElementById('sheets');
+  document.getElementById('ttl').textContent = (ev?ev.name+' — ':'')+tickets.length+' billet(s)';
+  el.innerHTML='';
+  if(!tickets.length){ el.innerHTML='<p style="text-align:center;color:#aaa;padding:60px">Aucun billet à imprimer pour ce filtre.</p>'; return; }
+  const date = ev?dstr(ev.event_date):'';
+  const time = ev?((ev.start_time?tstr(ev.start_time):'')+(ev.end_time?' – '+tstr(ev.end_time):'')):'';
+  const venue = ev&&ev.venue?ev.venue:'';
+  const tagline = ev&&ev.tagline?ev.tagline:'Ambiance · Spectacle · Émotions fortes';
+  let sheet=null, count=0;
+  tickets.forEach(t=>{
+    if(count>0 && count%10===0){ sheet=document.createElement('div'); sheet.className='sheet'; el.appendChild(sheet); }
+    if(!sheet){ sheet=document.createElement('div'); sheet.className='sheet'; el.appendChild(sheet); }
+    count++;
+    const qr=qrcode(0,'M'); qr.addData(t.token); qr.make();
+    const d=document.createElement('div');
+    d.className='band '+t.category;
+    d.innerHTML=
+      '<img class="bgimg" src="'+BG+'" alt="">'+
+      '<div class="veil"></div><div class="topline"></div>'+
+      '<div class="strap"><img src="'+A+'logo.png" alt=""><span class="holes"><i></i><i></i><i></i></span></div>'+
+      '<div class="fighters">'+
+        '<div class="fighter"><img class="'+VS.d1g.side+'" src="'+VS.d1g.img+'"></div>'+
+        '<div class="fighter vs">VS</div>'+
+        '<div class="fighter"><img class="'+VS.d1d.side+'" src="'+VS.d1d.img+'"></div>'+
+        '<div class="bout-gap"></div>'+
+        '<div class="fighter"><img class="'+VS.d2g.side+'" src="'+VS.d2g.img+'"></div>'+
+        '<div class="fighter vs">VS</div>'+
+        '<div class="fighter"><img class="'+VS.d2d.side+'" src="'+VS.d2d.img+'"></div>'+
+        '<div class="bout-gap"></div>'+
+        '<div class="fighter"><img class="'+VS.d3g.side+'" src="'+VS.d3g.img+'"></div>'+
+        '<div class="fighter vs">VS</div>'+
+        '<div class="fighter"><img class="'+VS.d3d.side+'" src="'+VS.d3d.img+'"></div>'+
+      '</div>'+
+      '<div class="info"><div class="brandline"><b>MUBASE</b><small>Health &amp; Fitness Center</small></div>'+
+      '<div class="goldline"></div>'+
+      '<div class="ev">'+(ev?ev.name:'')+'</div>'+
+      '<div class="meta">'+date+(time?' · '+time:'')+(venue?' · '+venue:'')+'</div>'+
+      '<div class="tag">'+tagline+'</div></div>'+
+      '<div class="qr"></div>'+
+      '<div class="tail"><span class="cat">'+CAT_LABEL[t.category]+'</span><span class="code">'+t.code+'</span>'+
+      '<span class="barcode"></span><span class="price">'+fmtPrice(t)+'</span><span class="uniq">Admission unique</span></div>';
+    sheet.appendChild(d);
+    d.querySelector('.qr').innerHTML='<img src="'+qr.createDataURL(3,4)+'">';
+  });
+}
+document.getElementById('soldOnly').onchange = load;
+document.getElementById('btnAfter').onclick = load;
+
+/* ===== PDF : une page A4 par feuille de 10 bracelets ===== */
+document.getElementById('btnPdf').onclick = async function(){
+  const btn=this; btn.disabled=true;
+  const sheets=[...document.querySelectorAll('.sheet')];
+  if(!sheets.length){alert('Aucun billet à exporter.');btn.disabled=false;return;}
+  btn.textContent='Génération PDF… 0/'+sheets.length;
+  const pdf=new jspdf.jsPDF({orientation:'p',unit:'mm',format:'a4'});
+  for(let i=0;i<sheets.length;i++){
+    btn.textContent='Génération PDF… '+(i+1)+'/'+sheets.length;
+    const canvas=await html2canvas(sheets[i],{scale:3,useCORS:true,backgroundColor:'#ffffff',logging:false,imageTimeout:0,imageSmoothingEnabled:true,imageSmoothingQuality:'high'});
+    const img=canvas.toDataURL('image/jpeg',0.98);
+    if(i>0)pdf.addPage();
+    pdf.addImage(img,'JPEG',0,0,210,297);
+  }
+  pdf.save('billets-mubase.pdf');
+  btn.disabled=false; btn.textContent='Télécharger le PDF';
+};
+load();
+</script>
+</body>
+</html>

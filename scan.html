@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a8252b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MUBASE — Contrôle d'entrée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--red:#a8252b;--red-deep:#3b0d10;--yellow:#e9bc3f;--ink:#0f0e0d;--bg:#14120f;--card:#1d1a16;--line:#332d26;--txt:#f6f3ef;--mut:#9a917f;--ok:#5fd08a;--bad:#ff8a8e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:'Montserrat',sans-serif;min-height:100vh}
+h1{font-family:'Anton',sans-serif;letter-spacing:.5px}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;gap:12px;padding:10px 0 20px}
+header img{width:40px;height:40px;border-radius:50%;background:#fff;padding:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+button{font-family:'Montserrat',sans-serif;cursor:pointer}
+.btn{padding:12px 20px;border:none;border-radius:10px;font-weight:800;font-size:15px}
+.btn-p{background:var(--red);color:#fff;width:100%;margin-top:14px}
+.btn-s{background:#2c2823;color:var(--txt);border:1px solid var(--line)}
+input{width:100%;padding:15px 14px;border:1px solid var(--line);border-radius:10px;background:#171410;color:var(--txt);font-size:17px;font-family:monospace}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:#171410;color:var(--mut);font-weight:700}
+.tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
+#camBox{position:relative;background:#000;border-radius:10px;overflow:hidden;min-height:300px}
+#camVideo{width:100%;display:block}
+#camOverlay{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;text-align:center;padding:20px}
+#result{display:none;margin-top:18px;border-radius:12px;padding:20px;border-left:5px solid}
+#result.ok{background:#14301f;border-color:var(--ok);display:block}
+#result.bad{background:#3b0d10;border-color:var(--bad);display:block}
+#result .big{font-family:'Anton',sans-serif;font-size:26px;letter-spacing:1px}
+#result.ok .big{color:var(--ok)} #result.bad .big{color:var(--bad)}
+#result .sub{margin-top:6px;font-size:15px;color:#d8d2c8}
+.hint{font-size:12px;color:var(--mut);margin-top:10px;text-align:center}
+select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#171410;color:var(--txt);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/logo.png" alt="MUBASE">
+  <div><h1>Contrôle d'entrée</h1><div style="color:var(--mut);font-size:13px" id="evName">Billets MUBASE — un billet = une entrée</div></div>
+</header>
+<div class="card">
+  <div class="tabs">
+    <button id="tUsb" class="on">Scan / saisie</button>
+    <button id="tCam">Caméra</button>
+  </div>
+  <div id="usbPane">
+    <input id="token" autocomplete="off" placeholder="Scannez le QR ou saisissez le code…">
+    <button class="btn btn-p" id="btnGo">Valider l'entrée</button>
+    <div class="hint">Lecteur USB : scannez puis Entrée. Ou tapez le code directement.</div>
+  </div>
+  <div id="camPane" style="display:none">
+    <div id="camBox"><video id="camVideo" playsinline muted></video><div id="camOverlay">Caméra inactive</div></div>
+    <select id="camSelect"></select>
+    <button class="btn btn-s" id="camBtn" style="width:100%;margin-top:10px">Démarrer la caméra</button>
+    <div class="hint">La caméra exige HTTPS (ou localhost). En cas de problème, utilisez un lecteur USB.</div>
+  </div>
+</div>
+<div id="result"></div>
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/jsQR.js"></script>
+<script>
+const sb = supabase.createClient(SUPA.url, SUPA.anonKey);
+const $ = id=>document.getElementById(id);
+const tokenInput=$('token'), result=$('result');
+let lastDetect=0, lastKey=0, buf='', streak=0, scanTimer=null;
+
+function show(ok,j){
+  result.className = ok?'ok':'bad'; result.id='result';
+  result.className = ok?'ok':'bad';
+  if(ok){
+    result.innerHTML='<div class="big">ENTRÉE VALIDÉE</div>'+
+      '<div class="sub">'+(j.code||'')+' · '+(j.category==='vip'?'VIP':'Standard')+' · '+(j.price?Number(j.price).toLocaleString('fr-FR')+' '+(j.currency||''):'')+(j.time?' · '+j.time:'')+(j.event?' · '+j.event:'')+'</div>'+
+      '<div class="sub" style="color:var(--mut)">Laissez passer le porteur.</div>';
+  }else{
+    result.innerHTML='<div class="big">ENTRÉE REFUSÉE</div><div class="sub">'+(j.message||'Refusé.')+'</div>';
+  }
+  result.style.display='block';
+  result.scrollIntoView({behavior:'smooth',block:'nearest'});
+  setTimeout(()=>{result.style.display='none';tokenInput.value='';tokenInput.focus();},4500);
+}
+
+async function doScan(){
+  const token=tokenInput.value.trim(); if(!token)return;
+  tokenInput.value=''; tokenInput.disabled=true;
+  try{
+    const {data,error}=await sb.rpc('scan_ticket',{p_token:token,p_device:'pwa-entree'});
+    if(error) show(false,{message:error.message});
+    else show(data&&data.ok,data||{});
+  }catch(e){ show(false,{message:'Erreur réseau — réessayez.'}); }
+  tokenInput.disabled=false; tokenInput.focus();
+}
+$('btnGo').onclick=doScan;
+tokenInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doScan();}});
+
+// Lecteur USB = frappe rapide + Entrée
+let lastT=0;
+document.addEventListener('keydown',e=>{
+  if(e.target===tokenInput){ if(e.key==='Enter'){e.preventDefault();doScan();} return; }
+  const now=Date.now(),gap=now-lastT;
+  if(e.key.length===1){
+    if(gap>250){buf='';streak=0;}
+    buf+=e.key; streak=gap<40?streak+1:0; lastT=now;
+    if(scanTimer)clearTimeout(scanTimer);
+    if(streak>=5&&buf.length>=8) scanTimer=setTimeout(()=>{const t=buf;buf='';streak=0;tokenInput.value=t;doScan();},150);
+  }else if((e.key==='Enter'||e.key==='Tab')&&buf.length>=8){
+    e.preventDefault();const t=buf;buf='';streak=0;tokenInput.value=t;doScan();
+  }
+},true);
+
+// Onglets USB / caméra
+$('tUsb').onclick=()=>{ $('tUsb').className='on';$('tCam').className=''; $('usbPane').style.display='';$('camPane').style.display='none'; stopCam(); tokenInput.focus(); };
+$('tCam').onclick=()=>{ $('tCam').className='on';$('tUsb').className=''; $('camPane').style.display='';$('usbPane').style.display='none'; startCam(); };
+
+// Caméra
+let stream=null,scanning=false,detector=null,lastFrame=0,scanCanvas=null,scanCtx=null;
+const supported='BarcodeDetector' in window || typeof jsQR==='function';
+if('BarcodeDetector' in window){ try{detector=new BarcodeDetector({formats:['qr_code']});}catch(e){} }
+function listCams(){ if(!navigator.mediaDevices)return;
+  navigator.mediaDevices.enumerateDevices().then(ds=>{ $('camSelect').innerHTML='';
+    ds.filter(d=>d.kind==='videoinput').forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||('Caméra '+(i+1));$('camSelect').appendChild(o);});}); }
+function startCam(){
+  if(!supported||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $('camOverlay').textContent='Caméra non supportée — utilisez un lecteur USB.'; return; }
+  const vc={}; if($('camSelect').value)vc.deviceId={exact:$('camSelect').value}; else vc.facingMode='environment';
+  navigator.mediaDevices.getUserMedia({video:vc}).then(s=>{
+    stream=s;$('camVideo').srcObject=s;$('camVideo').play();$('camOverlay').style.display='none';
+    $('camBtn').textContent='Arrêter';scanning=true;lastDetect=0;tick();
+  }).catch(e=>{ $('camOverlay').textContent='Caméra inaccessible : '+(e.name==='NotAllowedError'?'autorisez la caméra dans le navigateur':e.message); $('camOverlay').style.display='grid'; });
+}
+function stopCam(){ scanning=false; if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;} $('camVideo').srcObject=null; $('camOverlay').style.display='grid'; $('camOverlay').textContent='Caméra inactive'; $('camBtn').textContent='Démarrer la caméra'; }
+$('camBtn').onclick=()=>stream?stopCam():startCam();
+$('camSelect').onchange=()=>{ if(stream)startCam(); };
+function tick(){
+  if(!scanning)return;
+  const v=$('camVideo');
+  if(v.readyState!==4){requestAnimationFrame(tick);return;}
+  const now=performance.now();
+  if(detector){
+    if(now-lastFrame<120){requestAnimationFrame(tick);return;} lastFrame=now;
+    detector.detect(v).then(codes=>{
+      if(codes.length&&Date.now()-lastDetect>1500){lastDetect=Date.now();tokenInput.value=codes[0].rawValue;doScan();}
+      requestAnimationFrame(tick);
+    }).catch(()=>requestAnimationFrame(tick));
+  }else if(typeof jsQR==='function'){
+    if(now-lastFrame<200){requestAnimationFrame(tick);return;} lastFrame=now;
+    try{
+      const w=v.videoWidth,h=v.videoHeight;
+      if(w&&h){
+        if(!scanCanvas){scanCanvas=document.createElement('canvas');scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true});}
+        const sc=Math.min(1,480/w),cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
+        if(scanCanvas.width!==cw||scanCanvas.height!==ch){scanCanvas.width=cw;scanCanvas.height=ch;}
+        scanCtx.drawImage(v,0,0,cw,ch);
+        const code=jsQR(scanCtx.getImageData(0,0,cw,ch).data,cw,ch);
+        if(code&&Date.now()-lastDetect>1500){lastDetect=Date.now();tokenInput.value=code.data;doScan();}
+      }
+    }catch(e){}
+    requestAnimationFrame(tick);
+  }else requestAnimationFrame(tick);
+}
+if(supported) listCams(); else $('camOverlay').textContent='Caméra non supportée par ce navigateur.';
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

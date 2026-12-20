@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f0e0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MUBASE Entrée">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MUBASE — Entrée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ok:#22c55e;--bad:#ef4444;--yellow:#e9bc3f}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#000;color:#fff;font-family:'Montserrat',sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+h1{font-family:'Anton',sans-serif;font-size:17px;letter-spacing:1px}
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#14120f;border-bottom:1px solid #2a2520;flex:0 0 auto}
+header img{width:34px;height:34px;border-radius:50%;background:#fff;padding:3px}
+header .ttl{flex:1;min-width:0}
+header .sub{font-size:11px;color:#9a917f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agent{width:74px;padding:7px 8px;border-radius:8px;border:1px solid #2a2520;background:#1d1a16;color:var(--yellow);font-weight:800;font-size:13px;text-align:center}
+#stage{flex:1;position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:0}
+#stage video{width:100%;height:100%;object-fit:cover}
+#stage .idle{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#9a917f;font-size:15px;text-align:center;padding:20px;background:rgba(0,0,0,.6)}
+#stage .idle button{padding:14px 30px;border:none;border-radius:12px;background:var(--yellow);color:#111;font-weight:800;font-size:16px;font-family:'Montserrat',sans-serif}
+#frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62%;max-width:300px;aspect-ratio:1;
+  border:3px solid rgba(255,255,255,.75);border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none}
+#frame::before,#frame::after{content:'';position:absolute;width:26px;height:26px;border:4px solid var(--yellow)}
+#frame::before{top:-4px;left:-4px;border-right:none;border-bottom:none;border-radius:8px 0 0 0}
+#frame::after{bottom:-4px;right:-4px;border-left:none;border-top:none;border-radius:0 0 8px 0}
+#torch{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:46px;height:46px;border-radius:50%;
+  border:1px solid #3a342c;background:rgba(20,18,15,.8);color:#fff;font-size:20px;display:none;z-index:6}
+#verdict{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;z-index:4}
+#verdict.show{display:flex}
+#verdict .big{font-family:'Anton',sans-serif;font-size:clamp(42px,12vw,76px);letter-spacing:2px;line-height:1}
+#verdict.ok{background:rgba(15,60,30,.93)} #verdict.ok .big{color:#4ade80}
+#verdict.bad{background:rgba(70,10,12,.93)} #verdict.bad .big{color:#f87171}
+#verdict .sub{font-size:17px;font-weight:700;color:#e8e2d8;line-height:1.5}
+#verdict .sub small{display:block;font-size:13px;font-weight:400;color:#b8b0a2;margin-top:4px}
+#verdict .code{font-family:monospace;font-size:15px;color:var(--yellow);font-weight:700}
+#err{position:absolute;top:14px;left:14px;right:64px;background:#3b0d10;color:#ffb4b6;padding:10px 14px;border-radius:10px;font-size:13px;display:none;z-index:5}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo.png" alt="MUBASE">
+  <div class="ttl"><h1>CONTRÔLE D'ENTRÉE</h1><div class="sub" id="evName">Scannez le QR du billet</div></div>
+  <input id="agent" maxlength="3" placeholder="AGT" title="Initiales de l'agent (enregistrées avec chaque scan)">
+  <a href="index.html" title="Admin" style="color:#9a917f;font-size:18px;text-decoration:none;padding:4px">⚙</a>
+</header>
+<div id="stage">
+  <video id="vid" playsinline muted autoplay playsinline webkit-playsinline></video>
+  <div id="frame"></div>
+  <button id="torch" title="Torche">🔦</button>
+  <div id="idle" class="idle">
+    <div>Caméra en attente…</div>
+    <button id="btnStart">▶ Activer la caméra</button>
+  </div>
+  <div id="err"></div>
+  <div id="verdict"></div>
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/jsQR.js"></script>
+<script>
+const sb=supabase.createClient(SUPA.url,SUPA.anonKey);
+const $=id=>document.getElementById(id);
+const vid=$('vid'),idle=$('idle'),verdict=$('verdict'),err=$('err'),agentInp=$('agent');
+let stream=null,scanning=false,busy=false,lastDetect=0,lastFrame=0,canvas,ctx,torchOn=false,wakeLock=null,lockUntil=0;
+const SUPPORTED='BarcodeDetector' in window||typeof jsQR==='function';
+let detector=null;
+if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']});}catch(e){}}
+
+/* Agent (initiales) — persisté, envoyé comme "appareil" dans les logs */
+agentInp.value=localStorage.getItem('mubase_agent')||'';
+agentInp.addEventListener('input',()=>{agentInp.value=agentInp.value.toUpperCase();localStorage.setItem('mubase_agent',agentInp.value);});
+
+/* Son + vibration de confirmation */
+let AC=null;
+function beep(ok){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.connect(g);g.connect(AC.destination);
+    o.frequency.value=ok?880:220;o.type='sine';
+    g.gain.setValueAtTime(.18,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);
+    o.start();o.stop(AC.currentTime+.25);
+    if(ok)setTimeout(()=>{const o2=AC.createOscillator(),g2=AC.createGain();o2.connect(g2);g2.connect(AC.destination);
+      o2.frequency.value=1320;o2.type='sine';g2.gain.setValueAtTime(.15,AC.currentTime);
+      g2.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.2);o2.start();o2.stop(AC.currentTime+.2);},120);
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(ok?[60,40,60]:[200]);}catch(e){}
+}
+
+/* Écran toujours allumé */
+async function keepAwake(){
+  try{if('wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&scanning)keepAwake();});
+
+function showErr(t){err.textContent=t;err.style.display='block';setTimeout(()=>err.style.display='none',6000);}
+
+function verdict_(ok,html,ms){
+  beep(ok);
+  verdict.className='show '+(ok?'ok':'bad');
+  verdict.innerHTML=html;
+  busy=false;
+  setTimeout(()=>{verdict.style.display='none';lastDetect=0;},ms||(ok?3800:4200));
+}
+
+async function scanToken(token){
+  if(!token||busy||Date.now()<lockUntil)return;
+  busy=true;
+  lockUntil=Date.now()+5500; // verdict affiché ~4s + marge : pas de re-scan pendant ce temps
+  const ag=agentInp.value.trim();
+  const device='entree'+(ag?'-'+ag.toLowerCase():'-tel');
+  try{
+    const {data,error}=await sb.rpc('scan_ticket',{p_token:token.trim(),p_device:device});
+    if(error){verdict_(false,'<div class="big">ERREUR</div><div class="sub">'+error.message+'</div>');return;}
+    if(data&&data.ok){
+      verdict_(true,
+        '<div class="big">✓ ENTREE OK</div>'+
+        '<div class="sub"><span class="code">'+(data.code||'')+'</span> · '+(data.category==='vip'?'VIP':'STANDARD')+
+        '<small>Laissez passer — '+(data.time||'')+'</small></div>');
+    }else{
+      verdict_(false,
+        '<div class="big">✗ REFUSE</div>'+
+        '<div class="sub">'+(data&&data.message?data.message:'Refusé.')+'</div>');
+    }
+  }catch(e){verdict_(false,'<div class="big">RÉSEAU</div><div class="sub">Pas de connexion — réessayez.</div>');}
+}
+
+$('btnStart').onclick=async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    idle.innerHTML='<div>Caméra non disponible sur cet appareil.</div>';return;
+  }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=stream;await vid.play();
+    idle.style.display='none';scanning=true;keepAwake();tick();
+    // Bouton torche si supporté
+    const track=stream.getVideoTracks()[0];
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    if(caps.torch){$('torch').style.display='block';}
+  }catch(e){
+    idle.innerHTML='<div>Caméra refusée.<br>Autorisez-la dans les réglages du navigateur.</div>';
+  }
+};
+$('torch').onclick=async()=>{
+  try{
+    const track=stream.getVideoTracks()[0];
+    torchOn=!torchOn;
+    await track.applyConstraints({advanced:[{torch:torchOn}]});
+    $('torch').style.opacity=torchOn?.5:1;
+  }catch(e){showErr('Torche non supportée sur cet appareil.');}
+};
+
+// Auto-démarrage (HTTPS ou localhost = contexte sécurisé)
+if(SUPPORTED&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&location.protocol!=='http:')$('btnStart').click();
+else if(!SUPPORTED)idle.innerHTML='<div>Navigateur incompatible caméra.</div>';
+
+function tick(){
+  if(!scanning)return;
+  if(vid.readyState!==4){requestAnimationFrame(tick);return;}
+  const now=performance.now();
+  if(detector){
+    if(now-lastFrame<110){requestAnimationFrame(tick);return;}lastFrame=now;
+    detector.detect(vid).then(codes=>{
+      if(codes.length&&!busy&&Date.now()>lockUntil){lastDetect=Date.now();scanToken(codes[0].rawValue);}
+      requestAnimationFrame(tick);
+    }).catch(()=>requestAnimationFrame(tick));
+  }else if(typeof jsQR==='function'){
+    if(now-lastFrame<140){requestAnimationFrame(tick);return;}lastFrame=now;
+    try{
+      const w=vid.videoWidth,h=vid.videoHeight;
+      if(w&&h){
+        if(!canvas){canvas=document.createElement('canvas');ctx=canvas.getContext('2d',{willReadFrequently:true});}
+        const sc=Math.min(1,460/w),cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
+        if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+        ctx.drawImage(vid,0,0,cw,ch);
+        const code=jsQR(ctx.getImageData(0,0,cw,ch).data,cw,ch);
+        if(code&&!busy&&Date.now()>lockUntil){lastDetect=Date.now();scanToken(code.data);}
+      }
+    }catch(e){}
+    requestAnimationFrame(tick);
+  }else requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

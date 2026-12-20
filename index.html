@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a8252b">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MUBASE — Billets Événements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--red:#a8252b;--red-deep:#3b0d10;--yellow:#e9bc3f;--ink:#0f0e0d;--bg:#14120f;--card:#1d1a16;--line:#332d26;--txt:#f6f3ef;--mut:#9a917f}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:'Montserrat',sans-serif;min-height:100vh}
+h1,h2,h3{font-family:'Anton',sans-serif;letter-spacing:.5px}
+button{font-family:'Montserrat',sans-serif;cursor:pointer}
+input,select{font-family:'Montserrat',sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 60px}
+header{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
+header img{width:42px;height:42px;border-radius:50%;background:#fff;padding:4px}
+header h1{font-size:22px}
+header .sub{color:var(--mut);font-size:12px}
+.sp{flex:1}
+.btn{padding:10px 18px;border:none;border-radius:8px;font-weight:700;font-size:14px}
+.btn-p{background:var(--red);color:#fff}
+.btn-y{background:var(--yellow);color:var(--ink)}
+.btn-g{background:#2c2823;color:var(--txt);border:1px solid var(--line)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+.card h2{font-size:18px;margin-bottom:14px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#171410;color:var(--txt);font-size:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+.stat b{display:block;font-family:'Anton',sans-serif;font-size:26px;color:var(--yellow)}
+.stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #26211b}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.p-green{background:#14301f;color:#5fd08a}.p-red{background:#3b0d10;color:#ff8a8e}
+.p-gray{background:#2c2823;color:var(--mut)}.p-yellow{background:#3a2f10;color:var(--yellow)}
+.msg{padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:14px;display:none}
+.msg.ok{display:block;background:#14301f;color:#5fd08a}
+.msg.err{display:block;background:#3b0d10;color:#ff8a8e}
+.login{max-width:380px;margin:12vh auto}
+.login .card{padding:32px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1;min-width:120px}
+.mono{font-family:monospace}
+.small{font-size:12px;color:var(--mut)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input,.filters select{width:auto;flex:0 1 160px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/logo.png" alt="MUBASE">
+  <div><h1>MUBASE · Billets</h1><div class="sub">Gestion des billets événements (QR tracés)</div></div>
+  <div class="sp"></div>
+  <span id="who" class="small"></span>
+  <button class="btn btn-g btn-sm" id="btnLogout" style="display:none">Déconnexion</button>
+</header>
+<div id="msg" class="msg"></div>
+
+<!-- LOGIN -->
+<div id="loginView" class="login" style="display:none">
+  <div class="card">
+    <h2>Connexion admin</h2>
+    <div style="margin-top:14px">
+      <label>Email</label><input id="email" type="email" autocomplete="username">
+      <div style="height:10px"></div>
+      <label>Mot de passe</label><input id="pass" type="password" autocomplete="current-password">
+      <div style="height:16px"></div>
+      <button class="btn btn-p" id="btnLogin" style="width:100%">Se connecter</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appView" style="display:none">
+  <div class="card">
+    <h2>Nouvel événement</h2>
+    <div class="grid g2" style="margin-top:6px">
+      <div><label>Nom</label><input id="evName" placeholder="La meilleure compétition de l'année"></div>
+      <div><label>Date</label><input id="evDate" type="date"></div>
+      <div><label>Début</label><input id="evStart" type="time"></div>
+      <div><label>Fin</label><input id="evEnd" type="time"></div>
+      <div><label>Lieu</label><input id="evVenue" placeholder="MUBASE Health & Fitness Center · Goma"></div>
+      <div><label>Slogan (affiché sur le billet)</label><input id="evTag" placeholder="Ambiance · Spectacle · Émotions fortes"></div>
+      <div class="row" style="align-items:end"><button class="btn btn-y" id="btnEv">Créer l'événement</button></div>
+    </div>
+  </div>
+
+  <div id="events"></div>
+</div>
+</div>
+
+<script src="config.js"></script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+<script>
+const sb = supabase.createClient(SUPA.url, SUPA.anonKey);
+const $ = id => document.getElementById(id);
+const esc = s => { const d=document.createElement('div'); d.textContent=s==null?'':s; return d.innerHTML; };
+const fmtPrice = t => Number(t.price).toLocaleString('fr-FR')+' '+t.currency;
+const STATUS = {available:['Disponible','p-gray'],sold:['Vendu','p-yellow'],used:['Entré','p-green'],cancelled:['Annulé','p-red']};
+
+function msg(t,ok){ const m=$('msg'); m.className='msg '+(ok?'ok':'err'); m.textContent=t; if(!ok)setTimeout(()=>m.className='msg',6000); }
+
+async function api(fn){ try{ return await fn(); }catch(e){ msg(e.message||'Erreur','err'); throw e; } }
+
+/* ---------- Login ---------- */
+$('btnLogin').onclick = async () => {
+  const {error} = await sb.auth.signInWithPassword({email:$('email').value.trim(), password:$('pass').value});
+  if(error) msg(error.message,'err'); else boot();
+};
+$('pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnLogin').click()});
+$('btnLogout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+/* ---------- Boot ---------- */
+async function boot(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session){ $('loginView').style.display=''; return; }
+  $('appView').style.display=''; $('btnLogout').style.display=''; $('who').textContent=session.user.email;
+  await loadEvents();
+}
+sb.auth.onAuthStateChange((ev,s)=>{ if(ev==='SIGNED_OUT'){location.reload();} });
+boot();
+
+/* ---------- Événements ---------- */
+async function loadEvents(){
+  const {data:events} = await sb.from('events').select('*').order('event_date',{ascending:false});
+  const el = $('events'); el.innerHTML='';
+  if(!events||!events.length){ el.innerHTML='<div class="card small">Aucun événement — créez le premier ci-dessus.</div>'; return; }
+  for(const ev of events){
+    const card = document.createElement('div'); card.className='card';
+    const d = new Date(ev.event_date+'T00:00:00');
+    const dateStr = d.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+    card.innerHTML = `
+      <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <h2>${esc(ev.name)}</h2>
+          <div class="small">${dateStr}${ev.start_time?' · '+ev.start_time.slice(0,5):''}${ev.end_time?'–'+ev.end_time.slice(0,5):''}${ev.venue?' · '+esc(ev.venue):''}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-p btn-sm" href="print.html?event=${ev.id}">Imprimer billets</a>
+          <a class="btn btn-y btn-sm" href="entree.html?event=${ev.id}">Contrôle entrée</a>
+          <a class="btn btn-g btn-sm" href="scan.html?event=${ev.id}">Scan / USB</a>
+          <a class="btn btn-g btn-sm" href="rapports.html">Rapports</a>
+        </div>
+      </div>
+      <div id="stats-${ev.id}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:16px 0"></div>
+      <div class="card" style="background:#171410;margin-bottom:14px">
+        <h3 style="font-size:15px;margin-bottom:10px">Générer des billets</h3>
+        <div class="grid g4">
+          <div><label>Std. qté</label><input id="sq-${ev.id}" type="number" min="0" value="25"></div>
+          <div><label>Std. prix</label><input id="sp-${ev.id}" type="number" min="0" value="5000"></div>
+          <div><label>Std. devise</label><input id="sc-${ev.id}" value="FC"></div>
+          <div><label>VIP qté</label><input id="vq-${ev.id}" type="number" min="0" value="5"></div>
+          <div><label>VIP prix</label><input id="vp-${ev.id}" type="number" min="0" value="10"></div>
+          <div><label>VIP devise</label><input id="vc-${ev.id}" value="$"></div>
+          <div class="row" style="align-items:end"><button class="btn btn-y btn-sm" data-gen="${ev.id}">Générer</button></div>
+        </div>
+      </div>
+      <div class="filters">
+        <select id="fs-${ev.id}"><option value="">Tous statuts</option><option value="available">Disponible</option><option value="sold">Vendu</option><option value="used">Entré</option><option value="cancelled">Annulé</option></select>
+        <select id="fc-${ev.id}"><option value="">Toutes catégories</option><option value="vip">VIP</option><option value="standard">Standard</option></select>
+        <input id="fq-${ev.id}" placeholder="Code…">
+        <button class="btn btn-g btn-sm" data-load="${ev.id}">Filtrer</button>
+      </div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Code</th><th>Cat.</th><th>Prix</th><th>Statut</th><th>Vendu le</th><th>Entré le</th><th></th></tr></thead>
+      <tbody id="tb-${ev.id}"></tbody></table></div>
+      <div class="small" id="pg-${ev.id}" style="margin-top:8px"></div>`;
+    el.appendChild(card);
+    card.querySelector('[data-gen]').onclick = () => generate(ev.id);
+    card.querySelector('[data-load]').onclick = () => loadTickets(ev.id,0);
+    loadStats(ev.id); loadTickets(ev.id,0);
+  }
+}
+
+$('btnEv').onclick = async () => {
+  const name=$('evName').value.trim(); if(!name){msg('Nom requis','err');return;}
+  const {error}=await api(()=>sb.from('events').insert({
+    name, event_date:$('evDate').value||null, start_time:$('evStart').value||null,
+    end_time:$('evEnd').value||null, venue:$('evVenue').value.trim()||null,
+    tagline:$('evTag').value.trim()||'Ambiance · Spectacle · Émotions fortes', status:'upcoming'
+  }));
+  if(error){msg(error.message,'err');return;}
+  msg('Événement créé','ok'); $('evName').value=''; loadEvents();
+};
+
+async function generate(id){
+  const {error}=await api(()=>sb.rpc('generate_tickets',{
+    p_event_id:id,
+    p_standard_qty:+$('sq-'+id).value||0, p_standard_price:+$('sp-'+id).value||0, p_standard_currency:$('sc-'+id).value||'FC',
+    p_vip_qty:+$('vq-'+id).value||0,       p_vip_price:+$('vp-'+id).value||0,       p_vip_currency:$('vc-'+id).value||'$'
+  }));
+  if(error){msg(error.message,'err');return;}
+  msg('Billets générés','ok'); loadStats(id); loadTickets(id,0);
+}
+
+async function loadStats(id){
+  // Comptages exacts (head-only) — pas de limite de lignes
+  const statuses=['available','sold','used','cancelled'];
+  const counts={}; let total=0;
+  await Promise.all(statuses.map(async s=>{
+    const {count}=await sb.from('tickets').select('*',{count:'exact',head:true}).eq('event_id',id).eq('status',s);
+    counts[s]=count||0; total+=counts[s];
+  }));
+  $('stats-'+id).innerHTML=[['Total',total],['Disponibles',counts.available],['Vendus',counts.sold],['Entrés',counts.used],['Annulés',counts.cancelled]]
+    .map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+
+async function loadTickets(id,from){
+  let q=sb.from('tickets').select('*').eq('event_id',id).order('id',{ascending:false}).range(from,from+49);
+  const s=$('fs-'+id).value,c=$('fc-'+id).value,code=$('fq-'+id).value.trim();
+  if(s)q=q.eq('status',s); if(c)q=q.eq('category',c); if(code)q=q.ilike('code','%'+code+'%');
+  const {data,error}=await q;
+  if(error){msg(error.message,'err');return;}
+  const tb=$('tb-'+id); tb.innerHTML='';
+  data.forEach(t=>{
+    const [sl,sc]=STATUS[t.status]||[t.status,'p-gray'];
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="mono">${esc(t.code)}</td><td>${t.category==='vip'?'VIP':'Standard'}</td>
+      <td>${fmtPrice(t)}</td><td><span class="pill ${sc}">${sl}</span></td>
+      <td class="small">${t.sold_at?new Date(t.sold_at).toLocaleString('fr-FR'):''}</td>
+      <td class="small">${t.used_at?new Date(t.used_at).toLocaleString('fr-FR'):''}</td>
+      <td>${t.status==='available'?`<button class="btn btn-g btn-sm" data-sell="${t.id}">Vendre</button>`:''}
+          ${['available','sold'].includes(t.status)?`<button class="btn btn-g btn-sm" data-cancel="${t.id}">Annuler</button>`:''}</td>`;
+    tb.appendChild(tr);
+  });
+  if(!data.length) tb.innerHTML='<tr><td colspan="7" class="small" style="text-align:center;padding:20px">Aucun billet</td></tr>';
+  tb.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>setStatus(b.dataset.sell,'sold',id));
+  tb.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>setStatus(b.dataset.cancel,'cancelled',id));
+  $('pg-'+id).textContent=data.length===50?'50 premiers — affinez avec les filtres':'Billets affichés : '+data.length;
+}
+
+async function setStatus(id,status,eventId){
+  const patch=status==='sold'?{status,sold_at:new Date().toISOString()}:{status,cancelled_at:new Date().toISOString()};
+  const {error}=await api(()=>sb.from('tickets').update(patch).eq('id',id));
+  if(error){msg(error.message,'err');return;}
+  loadStats(eventId); loadTickets(eventId,0);
+}
+</script>
+</body>
+</html>

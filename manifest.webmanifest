@@ -1,0 +1,16 @@
+{
+  "name": "MUBASE — Contrôle d'entrée",
+  "short_name": "MUBASE Entrée",
+  "description": "Scan des billets MUBASE — contrôle d'entrée événement",
+  "start_url": "./entree.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0e0d",
+  "theme_color": "#a8252b",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
